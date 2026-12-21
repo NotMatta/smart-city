@@ -129,7 +129,7 @@ def get_readings(
             {
                 "city": r.city,
                 "neighborhood": r.neighborhood,
-                "day": r.day.isoformat(),
+                "day": str(r.day),
                 "timestamp": _iso(ts),
                 "sensor_id": r.sensor_id,
                 "temperature": r.temperature,

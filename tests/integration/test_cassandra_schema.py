@@ -44,9 +44,9 @@ def test_insert_and_read_sample_reading() -> None:
             """
             SELECT sensor_id, temperature, humidity, air_quality, pressure
             FROM readings_by_neighborhood
-            WHERE city=%s AND neighborhood=%s AND day=%s LIMIT 1
+            WHERE city=%s AND neighborhood=%s AND day=%s AND ts=%s AND sensor_id=%s
             """,
-            ("Tunis", "Centre Ville", day),
+            ("Tunis", "Centre Ville", day, ts, "CV-001"),
         ).one()
         assert row is not None
         assert row.sensor_id == "CV-001"

@@ -58,6 +58,7 @@ function mockFetch() {
 
 describe("App", () => {
   beforeEach(() => {
+    window.history.pushState({}, "", "/");
     vi.stubGlobal("fetch", mockFetch());
   });
 
