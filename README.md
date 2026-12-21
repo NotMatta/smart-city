@@ -68,6 +68,8 @@ uv run python -m scripts.cli clear-db
 uv run python -m scripts.cli demo-data --anomaly-rate 0.2 --count-per-sensor 24 --interval-seconds 3600 --start "2026-12-21 00:00:00"
 ```
 
+Cluster demo (Phase 6): see `docs/RUNBOOK.md` and `docker-compose.cluster.yml`.
+
 More options: `docs/RUNBOOK.md`.
 
 ## Planned dashboard pages

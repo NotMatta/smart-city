@@ -151,19 +151,61 @@ pnpm test
 pnpm build
 ```
 
-## 8) Scaling demo (Phase 6+)
+## 8) Scaling demo (Cassandra cluster)
 
-For cluster demos, the CLI/API support comma-separated Cassandra contact points:
-
-```bash
-uv run python -m scripts.cli clear-db --hosts 127.0.0.1,127.0.0.2,127.0.0.3
-uv run python -m scripts.cli demo-data --hosts 127.0.0.1,127.0.0.2,127.0.0.3
-```
-
-API env var for cluster contact points:
+Use the cluster compose file (3 nodes, RF=3 demo schema):
 
 ```bash
-export CASSANDRA_HOSTS=127.0.0.1,127.0.0.2,127.0.0.3
+docker compose -f docker-compose.cluster.yml up -d
+docker compose -f docker-compose.cluster.yml ps
 ```
 
-(Phase 6 will add the multi-node `docker-compose` cluster and the failure/recovery demo steps.)
+Wait for nodes to become healthy, then apply the cluster schema (NetworkTopologyStrategy, RF=3) + seed:
+
+```bash
+uv run python scripts/apply_schema.py --hosts 127.0.0.1 --port 9042 --schema infra/cassandra/init_cluster.cql --seed infra/cassandra/seed.cql
+```
+
+Check cluster status:
+
+```bash
+docker exec cassandra-1 nodetool status
+```
+
+Load demo data (all neighborhoods, includes dirty records for cleaning demo):
+
+```bash
+uv run python -m scripts.cli demo-data   --hosts 127.0.0.1,127.0.0.1,127.0.0.1   --start "2026-12-21 00:00:00"   --interval-seconds 3600   --count-per-sensor 24   --seed 42   --anomaly-rate 0.2   --output data/raw/cluster_demo.jsonl   --report-out data/cleaned/cluster_demo_report.json
+```
+
+Cross-node query proof (read from another node):
+
+```bash
+docker exec cassandra-2 cqlsh -e "SELECT neighborhood, count(*) FROM smart_city.readings_by_neighborhood WHERE city='Tunis' AND neighborhood='Centre Ville' AND day='2026-12-21';"
+```
+
+Failure/recovery demo:
+
+```bash
+docker stop cassandra-3
+docker exec cassandra-1 nodetool status
+docker exec cassandra-1 cqlsh -e "CONSISTENCY ONE; SELECT count(*) FROM smart_city.sensors WHERE city='Tunis';"
+docker start cassandra-3
+```
+
+API against cluster (comma-separated contact points):
+
+```bash
+export CASSANDRA_HOSTS=127.0.0.1,127.0.0.1,127.0.0.1
+uv run uvicorn api.main:app --reload --port 8000
+```
+
+Helper script (optional):
+
+```bash
+./scripts/cluster_demo.sh up
+./scripts/cluster_demo.sh init
+./scripts/cluster_demo.sh load
+./scripts/cluster_demo.sh query
+./scripts/cluster_demo.sh failover
+```

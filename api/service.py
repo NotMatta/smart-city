@@ -199,10 +199,12 @@ def get_quality_latest(session: Session, limit: int = 20) -> list[dict[str, Any]
 
 def get_cluster_status(session: Session) -> dict[str, Any]:
     # local node
-    local_rows = list(session.execute("SELECT rpc_address, data_center, rack, release_version FROM system.local"))
+    local_rows = list(session.execute("SELECT rpc_address, data_center, rack, release_version, cluster_name FROM system.local"))
     peer_rows = list(session.execute("SELECT peer, data_center, rack, release_version FROM system.peers"))
     nodes = []
+    cluster_name = "SmartCityCluster"
     for r in local_rows:
+        cluster_name = getattr(r, "cluster_name", cluster_name) or cluster_name
         nodes.append({
             "address": str(r.rpc_address),
             "data_center": r.data_center,
@@ -217,7 +219,7 @@ def get_cluster_status(session: Session) -> dict[str, Any]:
             "data_center": r.data_center,
             "rack": r.rack,
             "release_version": r.release_version,
-            "status": "UP",  # if visible in peers it's known; real up/down verified in phase 6 via nodetool
+            "status": "UP",  # visible in peers; full liveness is shown via nodetool in demo
             "type": "peer",
         })
 
@@ -231,10 +233,10 @@ def get_cluster_status(session: Session) -> dict[str, Any]:
     record_count = sum((r.inserted_count or 0) for r in run_rows)
 
     return {
-        "cluster_name": "SmartCityCluster",
+        "cluster_name": cluster_name,
         "node_count": len(nodes),
         "nodes": nodes,
         "replication": replication,
         "record_count": record_count,
-        "note": "Node liveness/storage/perf are enriched in Phase 6 (nodetool + timed probes).",
+        "note": "Use nodetool status/storage and scripts/cluster_demo.sh for full liveness/perf/failure demo.",
     }

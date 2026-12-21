@@ -45,15 +45,18 @@ def run_cql_file(session, path: Path) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--hosts", default="127.0.0.1", help="Comma-separated contact points")
     parser.add_argument("--port", type=int, default=9042)
+    parser.add_argument("--schema", default="infra/cassandra/init.cql", help="Schema CQL file (relative to repo root)")
+    parser.add_argument("--seed", default="infra/cassandra/seed.cql", help="Seed CQL file (relative to repo root)")
     args = parser.parse_args()
 
-    cluster = Cluster([args.host], port=args.port)
+    hosts = [h.strip() for h in args.hosts.split(",") if h.strip()]
+    cluster = Cluster(hosts, port=args.port)
     session = cluster.connect()
     try:
-        run_cql_file(session, ROOT / "infra/cassandra/init.cql")
-        run_cql_file(session, ROOT / "infra/cassandra/seed.cql")
+        run_cql_file(session, ROOT / args.schema)
+        run_cql_file(session, ROOT / args.seed)
     finally:
         cluster.shutdown()
 
