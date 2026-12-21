@@ -1,0 +1,19 @@
+[project]
+name = "smart-city"
+version = "0.1.0"
+description = "Smart City IoT simulation (Big Data course project)"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = []
+
+[dependency-groups]
+dev = [
+  "pytest>=8.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+markers = [
+  "integration: tests requiring running services (e.g. Cassandra)",
+]
