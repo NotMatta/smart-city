@@ -40,7 +40,8 @@ def _parse_ts(value: Any) -> datetime | None:
 
 def load_to_cassandra(
     *,
-    host: str,
+    host: str | list[str] = "127.0.0.1",
+    hosts: list[str] | None = None,
     port: int,
     keyspace: str,
     records: list[dict[str, Any]],
@@ -51,7 +52,8 @@ def load_to_cassandra(
     started_at = datetime.now(timezone.utc)
     inserted = 0
 
-    cluster = Cluster([host], port=port)
+    contact_points = hosts or ([host] if isinstance(host, str) else list(host))
+    cluster = Cluster(contact_points, port=port)
     session = cluster.connect(keyspace)
     try:
         insert_clean = session.prepare(
@@ -198,7 +200,7 @@ def main(argv: list[str] | None = None) -> int:
 
     records = read_json_lines(Path(args.input))
     report = load_to_cassandra(
-        host=args.host,
+        hosts=[h.strip() for h in args.hosts.split(",") if h.strip()],
         port=args.port,
         keyspace=args.keyspace,
         records=records,
