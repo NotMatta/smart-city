@@ -41,7 +41,7 @@ def _parse_ts(value: Any) -> datetime | None:
 def load_to_cassandra(
     *,
     host: str | list[str] = "127.0.0.1",
-    hosts: list[str] | None = None,
+    hosts: list[str] | str | None = None,
     port: int,
     keyspace: str,
     records: list[dict[str, Any]],
@@ -52,7 +52,14 @@ def load_to_cassandra(
     started_at = datetime.now(timezone.utc)
     inserted = 0
 
-    contact_points = hosts or ([host] if isinstance(host, str) else list(host))
+    if isinstance(hosts, str):
+        contact_points = [h.strip() for h in hosts.split(",") if h.strip()]
+    elif hosts:
+        contact_points = list(hosts)
+    elif isinstance(host, str):
+        contact_points = [h.strip() for h in host.split(",") if h.strip()]
+    else:
+        contact_points = list(host)
     cluster = Cluster(contact_points, port=port)
     session = cluster.connect(keyspace)
     try:
@@ -192,7 +199,7 @@ def load_to_cassandra(
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Clean and load JSONL sensor readings into Cassandra")
     parser.add_argument("--input", required=True, help="Input JSONL file")
-    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--hosts", default="127.0.0.1", help="Comma-separated Cassandra contact points")
     parser.add_argument("--port", type=int, default=9042)
     parser.add_argument("--keyspace", default="smart_city")
     parser.add_argument("--report-out", default=None, help="Optional path to write JSON report")
@@ -200,7 +207,7 @@ def main(argv: list[str] | None = None) -> int:
 
     records = read_json_lines(Path(args.input))
     report = load_to_cassandra(
-        hosts=[h.strip() for h in args.hosts.split(",") if h.strip()],
+        hosts=args.hosts,
         port=args.port,
         keyspace=args.keyspace,
         records=records,

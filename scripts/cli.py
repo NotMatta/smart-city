@@ -42,7 +42,7 @@ def _connect(hosts: str, port: int, keyspace: str | None = None):
 
 
 def cmd_clear_db(args: argparse.Namespace) -> int:
-    cluster, session = _connect(args.host, args.port, args.keyspace)
+    cluster, session = _connect(args.hosts, args.port, args.keyspace)
     try:
         for table in DATA_TABLES:
             session.execute(f"TRUNCATE {table}")

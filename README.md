@@ -42,21 +42,33 @@ smart-city/
 
 Project skeleton, Python test setup (`uv` + `pytest`), and React scaffold (`pnpm` + Vite) are in place.
 
-## Development (initial)
+## Quick start
 
-Python tests:
-
-```bash
-uv run pytest
-```
-
-Dashboard (scaffold):
+See [`docs/RUNBOOK.md`](docs/RUNBOOK.md) for the full setup/demo flow.
 
 ```bash
-cd dashboard
-pnpm install
-pnpm dev
+# 1) Start Cassandra
+docker compose up -d
+uv run python scripts/apply_schema.py
+
+# 2) Start API
+uv run uvicorn api.main:app --reload --port 8000
+
+# 3) Start dashboard
+cd dashboard && pnpm dev
 ```
+
+## Demo CLI
+
+```bash
+# Clear DB data (keeps schema)
+uv run python -m scripts.cli clear-db
+
+# Generate dirty demo data for all 5 neighborhoods and load it
+uv run python -m scripts.cli demo-data --anomaly-rate 0.2 --count-per-sensor 24 --interval-seconds 3600 --start "2026-12-21 00:00:00"
+```
+
+More options: `docs/RUNBOOK.md`.
 
 ## Planned dashboard pages
 
