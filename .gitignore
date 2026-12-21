@@ -31,3 +31,5 @@ data/cleaned/*
 # IDE
 .vscode/
 .idea/
+.agents/
+skills-lock.json
